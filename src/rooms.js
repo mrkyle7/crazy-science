@@ -70,7 +70,8 @@ function createRooms({ rng = Math.random, now = Date.now, timers = true, times =
       round: room.round,
       rounds: room.plan.length,
       exp: room.phase === 'lobby' || room.phase === 'final' ? null : room.plan[room.round - 1],
-      left: room.endsAt ? Math.max(0, room.endsAt - now()) : null,
+      left: room.pausedBy ? room.pausedLeft : room.endsAt ? Math.max(0, room.endsAt - now()) : null,
+      pausedBy: room.pausedBy || null,
       fuel: possible ? room.players.reduce((n, p) => n + p.correct, 0) / possible : 0,
       players: room.players.map((p) => ({
         id: p.id,
@@ -115,6 +116,7 @@ function createRooms({ rng = Math.random, now = Date.now, timers = true, times =
 
   function enter(room, phase) {
     room.phase = phase;
+    room.pausedBy = null;
     if (phase === 'intro') {
       room.round += 1;
       for (const p of room.players) {
@@ -246,8 +248,31 @@ function createRooms({ rng = Math.random, now = Date.now, timers = true, times =
     enter(room, 'intro');
   }
 
+  // Pausing stops the clock for everyone (a break, or a break reminder from
+  // cheetahmoongames.com/break.js). Anyone in the room can carry on.
+  const PAUSABLE = ['intro', 'question', 'reveal'];
+  function pause(room, p, on) {
+    if (!PAUSABLE.includes(room.phase)) return;
+    if (on) {
+      if (room.pausedBy || !room.endsAt) return;
+      room.pausedBy = p.id;
+      room.pausedAt = now();
+      room.pausedLeft = Math.max(0, room.endsAt - now());
+      clearTimeout(room.timer);
+      room.timer = null;
+    } else {
+      if (!room.pausedBy) return;
+      room.pausedBy = null;
+      // The speed bonus doesn't count the time spent paused.
+      if (room.questionStarted) room.questionStarted += now() - room.pausedAt;
+      schedule(room, Math.max(1, room.pausedLeft));
+    }
+    broadcast(room);
+    if (!on) maybeFinishQuestion(room);
+  }
+
   function answer(room, p, index) {
-    if (room.phase !== 'question' || p.answer !== null) return;
+    if (room.phase !== 'question' || p.answer !== null || room.pausedBy) return;
     const q = questionFor(room, p);
     if (!Number.isInteger(index) || index < 0 || index >= q.options.length) return;
     p.answer = index;
@@ -258,7 +283,7 @@ function createRooms({ rng = Math.random, now = Date.now, timers = true, times =
   }
 
   function maybeFinishQuestion(room) {
-    if (room.phase !== 'question') return;
+    if (room.phase !== 'question' || room.pausedBy) return;
     const here = connected(room);
     if (!here.length || here.some((p) => p.answer === null)) return;
     const left = room.endsAt - now();
@@ -278,7 +303,7 @@ function createRooms({ rng = Math.random, now = Date.now, timers = true, times =
     for (const x of connected(room)) x.send({ t: 'cheer', id: p.id });
   }
 
-  return { rooms, join, leave, setOptions, start, answer, again, cheer, advance, publicState, close };
+  return { rooms, join, leave, setOptions, start, answer, again, cheer, pause, advance, publicState, close };
 }
 
 module.exports = { createRooms, cleanName, TIMES, MAX_PLAYERS };

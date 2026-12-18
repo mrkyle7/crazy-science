@@ -235,6 +235,7 @@ function createServer({ auth = createAuth(), rooms = createRooms() } = {}) {
       else if (msg.t === 'answer') rooms.answer(room, player, msg.i);
       else if (msg.t === 'again') rooms.again(room, player);
       else if (msg.t === 'cheer') rooms.cheer(room, player);
+      else if (msg.t === 'pause') rooms.pause(room, player, Boolean(msg.on));
     });
 
     ws.on('close', () => {

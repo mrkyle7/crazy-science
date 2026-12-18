@@ -226,6 +226,7 @@ const handlers = {
     const myself = msg.players.find((p) => p.id === msg.you);
     if (myself && was === null) myLevel = myself.level;
     if (!was || was.phase !== msg.phase || was.round !== msg.round) enterPhase(msg, was);
+    showPaused(msg, was);
     draw();
   },
   question(msg) {
@@ -471,7 +472,7 @@ function drawOptions() {
     const text = document.createElement('span');
     text.textContent = o.text;
     b.append(text);
-    b.disabled = locked || Boolean(revealed) || state?.phase !== 'question';
+    b.disabled = locked || Boolean(revealed) || state?.phase !== 'question' || Boolean(state?.pausedBy);
     if (q.picked === i) b.classList.add('picked');
     if (out && revealed.answer === i) b.classList.add('right');
     if (out && q.picked === i && revealed.answer !== i) b.classList.add('missed');
@@ -622,12 +623,36 @@ $('mute').addEventListener('click', () => {
 });
 drawMute();
 
+// --- Pause, and break reminders -----------------------------------------------
+// Anyone can pause the lab's clock for everyone, and anyone can carry on.
+// cheetahmoongames.com/break.js holds its reminder while a game's on (busy),
+// so it comes after the rocket launches; if it shows mid-game, the lab pauses.
+
+const midGame = () => !!state && ['intro', 'question', 'reveal'].includes(state.phase);
+function showPaused(s, was) {
+  const paused = midGame() && !!s.pausedBy;
+  $('paused').hidden = !paused;
+  $('pause').hidden = !midGame() || paused;
+  if (paused) {
+    const by = s.players.find((p) => p.id === s.pausedBy);
+    $('paused-text').textContent = s.pausedBy === s.you || !by ? 'The lab waits for everyone.' : `${by.name} paused the lab.`;
+  }
+  if (Boolean(was?.pausedBy) !== Boolean(s.pausedBy) && question && s.phase === 'question') drawOptions();
+}
+$('pause').addEventListener('click', () => send({ t: 'pause', on: true }));
+$('resume').addEventListener('click', () => send({ t: 'pause', on: false }));
+addEventListener('cheetahmoon:pause', () => { if (midGame() && !state.pausedBy) send({ t: 'pause', on: true }); });
+setInterval(() => {
+  const b = window.CheetahMoon && window.CheetahMoon.breaks;
+  if (b && typeof b.busy === 'function') b.busy(midGame() && !state.pausedBy);
+}, 1000);
+
 // The countdown bar, and ticks for the last five seconds.
 let lastTick = 0;
 function clock() {
   requestAnimationFrame(clock);
   if (!state || state.phase !== 'question') return;
-  const left = Math.max(0, endsAt - performance.now());
+  const left = state.pausedBy ? state.left : Math.max(0, endsAt - performance.now());
   $('timer-fill').style.transform = `scaleX(${Math.min(1, left / phaseLength)})`;
   $('timer').classList.toggle('low', left < 6000);
   const second = Math.ceil(left / 1000);

@@ -16,6 +16,8 @@
   <script type="importmap">
     { "imports": { "three": "/vendor/three.module.js", "three/addons/": "/vendor/jsm/" } }
   </script>
+  <!-- Break reminders after a stretch of play, shared by every Cheetah Moon game -->
+  <script src="https://cheetahmoongames.com/break.js" defer></script>
 </head>
 <body>
   <canvas id="lab" aria-hidden="true"></canvas>
@@ -82,6 +84,7 @@
     <div class="hud">
       <div class="hud-row">
         <span class="pill" id="round-pill"></span>
+        <button class="pill pause-btn" id="pause" type="button" aria-label="Pause">⏸️</button>
         <span class="pill fuel" title="Rocket fuel: every right answer adds some">🚀 <span class="fuel-track"><span class="fuel-fill" id="fuel-fill"></span></span> <span id="fuel-text">0%</span></span>
       </div>
       <div class="timer" id="timer" hidden><span id="timer-fill"></span></div>
@@ -103,6 +106,15 @@
       <div class="options" id="options"></div>
       <p class="fact" id="fact" hidden></p>
       <p class="hint" id="hint" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- Paused, for everyone in the lab -->
+  <section class="screen paused" id="paused" hidden>
+    <div class="card" role="dialog" aria-labelledby="paused-title">
+      <h2 id="paused-title">⏸️ Paused</h2>
+      <p id="paused-text"></p>
+      <button class="btn big" id="resume" type="button">▶️ Keep playing</button>
     </div>
   </section>
 

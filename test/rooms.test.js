@@ -161,3 +161,28 @@ test('names are tidied', () => {
   assert.strictEqual(cleanName('  Mia   the <b>Great</b> scientist  '), 'Mia the bGreat/b');
   assert.strictEqual(cleanName(null), '');
 });
+
+test('anyone can pause the clock for the room, answers wait, and anyone can carry on', () => {
+  const { rooms, clock, sit } = setup();
+  const a = sit(null, 'ann');
+  const b = sit(a.room.code, 'bob');
+  rooms.pause(a.room, a.player, true); // nothing to pause in the lobby
+  assert.strictEqual(a.last('state').pausedBy, null);
+  rooms.start(a.room, a.player);
+  rooms.advance(a.room);
+  assert.strictEqual(a.room.phase, 'question');
+  clock.t += 10_000;
+  rooms.pause(a.room, b.player, true);
+  const paused = a.last('state');
+  assert.strictEqual(paused.pausedBy, b.player.id);
+  assert.strictEqual(paused.left, 20_000);
+  clock.t += 60_000;
+  rooms.answer(a.room, a.player, 0);
+  assert.strictEqual(a.player.answer, null, 'no answering while paused');
+  rooms.pause(a.room, a.player, false);
+  const going = b.last('state');
+  assert.strictEqual(going.pausedBy, null);
+  assert.strictEqual(going.left, 20_000, 'the clock carries on from where it stopped');
+  rooms.answer(a.room, a.player, a.player.q.answer);
+  assert.ok(a.player.speed > 0.6, 'the pause did not eat the speed bonus');
+});
