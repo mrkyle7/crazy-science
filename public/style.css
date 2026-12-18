@@ -136,6 +136,10 @@ input[type="text"]:focus { border-color: var(--cyan); outline: none; }
   min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .fuel { flex: none; }
+.pause-btn { flex: none; pointer-events: auto; cursor: pointer; color: inherit; font: inherit; }
+.screen.paused { z-index: 6; pointer-events: auto; background: rgba(13, 11, 38, 0.55); }
+.paused .card { text-align: center; }
+.paused h2 { margin: 0 0 8px; font-size: 34px; }
 .fuel-track { display: inline-block; width: 64px; height: 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.16); overflow: hidden; }
 .fuel-fill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #5fe08a, #c8ff7a); border-radius: 6px; transition: width 1s; box-shadow: 0 0 10px #5fe08a; }
 .timer { margin-top: 8px; height: 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.14); overflow: hidden; }
