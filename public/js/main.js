@@ -50,6 +50,7 @@ if (!token || !/^[\w-]{8,64}$/.test(token)) {
 
 fetch('/api/me').then((r) => r.json()).then((info) => {
   me = info;
+  if (me.version) document.getElementById('version').textContent = `v${me.version}`;
   const el = $('account');
   if (me.signedIn) {
     const name = document.createElement('strong');

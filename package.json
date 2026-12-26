@@ -1,6 +1,6 @@
 {
   "name": "crazy-science",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Crazy Science on cheetahmoongames.com",
   "main": "server.js",

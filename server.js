@@ -16,6 +16,8 @@ const { createAuth } = require('./auth');
 const { createRooms, cleanName } = require('./src/rooms');
 const { LEVELS, EXPERIMENTS } = require('./src/questions');
 
+const VERSION = require('./package.json').version; // shown small in the footer
+
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const THREE_DIR = path.join(__dirname, 'node_modules', 'three');
 const SITE = 'https://crazy-science.cheetahmoongames.com/';
@@ -110,8 +112,8 @@ function createServer({ auth = createAuth(), rooms = createRooms() } = {}) {
       const player = await auth.player(req);
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify(player
-        ? { signedIn: true, id: player.id, name: player.name }
-        : { signedIn: false, loginUrl: auth.loginUrl(SITE) }));
+        ? { signedIn: true, id: player.id, name: player.name, version: VERSION }
+        : { signedIn: false, loginUrl: auth.loginUrl(SITE), version: VERSION }));
       return;
     }
 
